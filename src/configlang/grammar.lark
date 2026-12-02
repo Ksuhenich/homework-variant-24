@@ -1,0 +1,23 @@
+start: statement*
+?statement: definition | value
+definition: "def" NAME ":=" value ";"
+?value: HEX -> number
+      | STRING -> string
+      | array
+      | expression
+array: "array" "(" [value ("," value)*] ")"
+expression: "${" item+ "}"
+?item: value
+     | DECIMAL -> decimal
+     | NAME -> reference
+     | OP -> operation
+     | "sort()" -> sort_operation
+HEX.2: /0[xX][0-9a-fA-F]+/
+DECIMAL: /[0-9]+/
+NAME: /[A-Z]+/
+STRING: /\[\[(?s:.*?)\]\]/
+OP: "+" | "-" | "*" | "/"
+COMMENT.10: /^[ \t]*\*[^\r\n]*/m
+%import common.WS
+%ignore WS
+%ignore COMMENT
