@@ -9,13 +9,28 @@ from configlang.xml_output import convert
 class XmlTests(unittest.TestCase):
     """Проверить экранирование, Unicode и рекурсивные массивы."""
 
-    def test_types_and_names(self):
-        """Имена констант и порядок значений сохраняются."""
-        root = ET.fromstring(convert("def A := 0x10; array([[a]],0x0)"))
+    def test_constants_are_compile_time_only(self):
+        """Объявление не выводится, но его значение доступно выражению."""
+        root = ET.fromstring(convert("def A := 0x10; array([[a]],${A})"))
         self.assertEqual(root.tag, "configuration")
-        self.assertEqual(root[0].attrib, {"name": "A"})
-        self.assertEqual(root[0][0].text, "16")
-        self.assertEqual([x.tag for x in root[1]], ["string", "number"])
+        self.assertEqual([x.tag for x in root], ["array"])
+        self.assertEqual([x.tag for x in root[0]], ["string", "number"])
+        self.assertEqual(root[0][1].text, "16")
+        self.assertFalse(root.findall(".//constant"))
+
+    def test_definitions_only_produce_empty_document(self):
+        """Неиспользованные константы не создают выходных значений."""
+        root = ET.fromstring(convert("def HOST := [[localhost]];"))
+        self.assertFalse(list(root))
+
+    def test_values_keep_order_around_definitions(self):
+        """Промежуточные объявления не меняют порядок итоговых значений."""
+        source = "0x1 def A := 0x2; ${A} def B := ${A 1 +}; array(${B})"
+        root = ET.fromstring(convert(source))
+        self.assertEqual([x.tag for x in root], ["number", "number", "array"])
+        self.assertEqual([root[0].text, root[1].text, root[2][0].text],
+                         ["1", "2", "3"])
+        self.assertFalse(root.findall(".//constant"))
 
     def test_escaping_and_whitespace(self):
         """XML-метасимволы, переводы строк и пробелы не теряются."""

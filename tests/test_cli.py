@@ -26,17 +26,20 @@ class CliTests(unittest.TestCase):
 
     def test_domain_examples(self):
         """Записать и прочитать реальные XML двух конфигураций."""
-        cases = [("web.conf", "WORKERS", "4"),
-                 ("sensors.conf", "INTERVAL", "0.25")]
+        cases = [("web.conf", "array/number", ["8080", "4", "12"]),
+                 ("sensors.conf", "array/array/number",
+                  ["20", "25", "30", "10", "0.25"])]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "result.xml"
-            for name, constant, expected in cases:
+            for name, selector, expected in cases:
                 result = run_cli((ROOT / "examples" / name).read_bytes(),
                                  "-o", str(path))
                 self.assertEqual(result.returncode, 0, result.stderr)
                 root = ET.parse(path).getroot()
-                node = root.find(f"constant[@name='{constant}']/number")
-                self.assertEqual(node.text, expected)
+                self.assertEqual([node.text for node in root.findall(selector)],
+                                 expected)
+                self.assertFalse(root.findall(".//constant"))
+                self.assertEqual([node.tag for node in root], ["array"])
                 self.assertFalse(result.stdout)
 
     def test_errors_preserve_existing_output(self):

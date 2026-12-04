@@ -29,14 +29,11 @@ def append_value(parent, value):
 
 
 def serialize(entries):
-    """Сохранить порядок элементов и имена объявленных констант."""
+    """Вывести значения, исключив объявления констант этапа трансляции."""
     root = ET.Element("configuration")
     for name, value in entries:
         if name is None:
             append_value(root, value)
-        else:
-            node = ET.SubElement(root, "constant", name=name)
-            append_value(node, value)
     ET.indent(root, space="  ")
     data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     return data.replace(b"\r", b"&#13;")
