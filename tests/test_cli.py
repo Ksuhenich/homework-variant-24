@@ -5,7 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as element_tree
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +35,7 @@ class CliTests(unittest.TestCase):
                 result = run_cli((ROOT / "examples" / name).read_bytes(),
                                  "-o", str(path))
                 self.assertEqual(result.returncode, 0, result.stderr)
-                root = ET.parse(path).getroot()
+                root = element_tree.parse(path).getroot()
                 self.assertEqual([node.text for node in root.findall(selector)],
                                  expected)
                 self.assertFalse(root.findall(".//constant"))
@@ -68,4 +68,4 @@ class CliTests(unittest.TestCase):
             path = Path(folder) / "new" / "output.xml"
             result = run_cli(b"\xef\xbb\xbf0xA", "-o", str(path))
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(ET.parse(path).getroot()[0].text, "10")
+            self.assertEqual(element_tree.parse(path).getroot()[0].text, "10")
